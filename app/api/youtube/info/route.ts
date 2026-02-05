@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { toApiError } from "@/lib/api-error";
 import { getVideoSummary, normalizeYoutubeUrl } from "@/lib/youtube";
 
 export const runtime = "nodejs";
@@ -29,10 +30,20 @@ export async function GET(request: Request) {
         "Cache-Control": "no-store"
       }
     });
-  } catch {
+  } catch (error) {
+    const apiError = toApiError(
+      error,
+      "Gagal membaca metadata video. Coba ulangi beberapa saat lagi."
+    );
+    console.error("[youtube/info] failed", {
+      url: normalizedUrl,
+      status: apiError.status,
+      error: apiError.debugMessage
+    });
+
     return NextResponse.json(
-      { message: "Gagal membaca metadata video. Coba ulangi beberapa saat lagi." },
-      { status: 500 }
+      { message: apiError.message },
+      { status: apiError.status }
     );
   }
 }

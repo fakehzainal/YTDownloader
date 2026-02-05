@@ -2,6 +2,7 @@ import { spawnSync, spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import ytdl, { type videoFormat } from "@distube/ytdl-core";
 
+import { toApiError } from "@/lib/api-error";
 import { normalizeYoutubeUrl, toSafeFilename } from "@/lib/youtube";
 
 export const runtime = "nodejs";
@@ -159,10 +160,18 @@ export async function GET(request: Request) {
     }
 
     return new Response(passthroughStream, { headers, status: 200 });
-  } catch {
+  } catch (error) {
+    const apiError = toApiError(error, "Proses download gagal. Silakan coba format lain.");
+    console.error("[youtube/download] failed", {
+      url: normalizedUrl,
+      itag,
+      status: apiError.status,
+      error: apiError.debugMessage
+    });
+
     return Response.json(
-      { message: "Proses download gagal. Silakan coba format lain." },
-      { status: 500 }
+      { message: apiError.message },
+      { status: apiError.status }
     );
   }
 }
