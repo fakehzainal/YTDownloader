@@ -29,6 +29,10 @@ function pickBestAudioFormat(formats: videoFormat[]) {
   return audioFormats.sort((a, b) => (b.audioBitrate ?? 0) - (a.audioBitrate ?? 0))[0] ?? null;
 }
 
+function toResponseBody(stream: Readable): BodyInit {
+  return Readable.toWeb(stream) as unknown as BodyInit;
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const rawUrl = searchParams.get("url");
@@ -130,7 +134,7 @@ export async function GET(request: Request) {
         headers.set("Cache-Control", "no-store");
         headers.set("X-Muxed-Audio", "true");
 
-        const stream = Readable.toWeb(ffmpeg.stdout as unknown as Readable);
+        const stream = toResponseBody(ffmpeg.stdout as unknown as Readable);
         return new Response(stream, { headers, status: 200 });
       }
     }
@@ -142,7 +146,7 @@ export async function GET(request: Request) {
       quality: itag,
       highWaterMark: 1 << 24
     });
-    const passthroughStream = Readable.toWeb(sourceStream as unknown as Readable);
+    const passthroughStream = toResponseBody(sourceStream as unknown as Readable);
 
     const headers = new Headers();
     headers.set("Content-Type", contentType);
